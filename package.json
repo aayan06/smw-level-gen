@@ -1,0 +1,10 @@
+{
+  "name": "smw-level-gen",
+  "version": "0.1.0",
+  "description": "Constructive level generator for Super Mario World (Chocolate Island style)",
+  "type": "module",
+  "scripts": {
+    "generate": "node generate.js",
+    "serve": "node serve.js 5173"
+  }
+}
