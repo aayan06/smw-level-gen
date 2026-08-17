@@ -1,83 +1,38 @@
-// Phaser renderer: draws the tile grid as colored rectangles (coins as circles)
-// plus the solver's solution path. Phaser is loaded globally from the CDN
-// script tag in index.html.
+// Boots the Phaser game, wires the Regenerate button and the HUD.
+// Level content still comes from the untouched generator + A* solver.
 import { generatePlayableLevel } from './generator.js';
-
-const TILE = 16;
-
-const COLORS = {
-  X: 0x7a4a21, // chocolate ground
-  P: 0x2f9e44, // pipe green
-  '?': 0xf5a623, // question block
-  E: 0xd62828, // enemy
-  S: 0x3a86ff, // start marker
-  G: 0xf1f1f1, // goal tape
-};
-
-const PATH_COLOR = 0x333333;
+import { PlayScene, VIEW_W, VIEW_H, GRAVITY } from './play.js';
 
 function randomSeed() {
   return (Math.random() * 0xffffffff) >>> 0;
 }
 
+const showPathBox = document.getElementById('showpath');
 let level = generatePlayableLevel(randomSeed());
-
-class LevelScene extends Phaser.Scene {
-  constructor() {
-    super('level');
-  }
-
-  create() {
-    const { grid } = level;
-    for (let y = 0; y < grid.height; y++) {
-      for (let x = 0; x < grid.width; x++) {
-        const tile = grid.get(x, y);
-        if (tile === '-') continue;
-        const px = x * TILE + TILE / 2;
-        const py = y * TILE + TILE / 2;
-        if (tile === 'C') {
-          this.add.circle(px, py, TILE * 0.32, 0xffd700).setStrokeStyle(1, 0xb8860b);
-        } else {
-          this.add.rectangle(px, py, TILE, TILE, COLORS[tile]).setStrokeStyle(1, 0x000000, 0.15);
-        }
-      }
-    }
-    this.pathG = this.add.graphics();
-    this.drawPath();
-  }
-
-  drawPath() {
-    const sol = level.solution;
-    this.pathG.clear();
-    if (!sol.solvable) return;
-    this.pathG.setVisible(document.getElementById('showpath').checked);
-    const cx = (p) => p.x * TILE + TILE / 2;
-    const cy = (p) => p.y * TILE + TILE / 2;
-    this.pathG.lineStyle(2, PATH_COLOR, 0.85);
-    this.pathG.beginPath();
-    this.pathG.moveTo(cx(sol.path[0]), cy(sol.path[0]));
-    for (const step of sol.path.slice(1)) {
-      for (const v of step.via ?? []) this.pathG.lineTo(cx(v), cy(v));
-      this.pathG.lineTo(cx(step), cy(step));
-    }
-    this.pathG.strokePath();
-    this.pathG.fillStyle(PATH_COLOR, 0.9);
-    for (const step of sol.path) this.pathG.fillCircle(cx(step), cy(step), 3);
-  }
-}
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
-  width: level.grid.width * TILE,
-  height: level.grid.height * TILE,
-  backgroundColor: '#a9d6f5',
-  scene: LevelScene,
+  width: VIEW_W,
+  height: VIEW_H,
+  zoom: 2,
+  pixelArt: true,
+  backgroundColor: '#89c4f4',
+  physics: {
+    default: 'arcade',
+    arcade: { gravity: { y: GRAVITY }, debug: false },
+  },
+  scene: [],
 });
+game.scene.add('play', PlayScene, true, { level, showPath: showPathBox.checked });
+
+// Console handle: `game.scene.getScene('play')` from devtools.
+window.game = game;
 
 function updateInfo() {
   document.getElementById('seed').textContent = level.seed;
   document.getElementById('plan').textContent = level.log.map((c) => c.name).join('  ·  ');
+  document.getElementById('size').textContent = `${level.grid.width}×${level.grid.height} tiles`;
   const el = document.getElementById('solvable');
   if (level.solution.solvable) {
     const attempts = level.tries > 1 ? `, attempt ${level.tries}` : '';
@@ -91,13 +46,12 @@ function updateInfo() {
 
 document.getElementById('regen').addEventListener('click', () => {
   level = generatePlayableLevel(randomSeed());
-  game.scale.resize(level.grid.width * TILE, level.grid.height * TILE);
-  game.scene.getScene('level').scene.restart();
+  game.scene.getScene('play').scene.restart({ level, showPath: showPathBox.checked });
   updateInfo();
 });
 
-document.getElementById('showpath').addEventListener('change', (e) => {
-  game.scene.getScene('level').pathG.setVisible(e.target.checked);
+showPathBox.addEventListener('change', (e) => {
+  game.scene.getScene('play').pathG.setVisible(e.target.checked);
 });
 
 updateInfo();

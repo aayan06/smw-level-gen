@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "generate": "node generate.js",
-    "serve": "node serve.js 5173"
+    "serve": "node serve.js 5173",
+    "tiles": "node tools/extract-tiles.mjs"
   }
 }

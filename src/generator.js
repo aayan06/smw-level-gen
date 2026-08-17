@@ -10,8 +10,30 @@ import { solve } from './solver.js';
 import { start, hills, gap, pipe, blocks, enemyCluster, breather, stairsGoal } from './chunks.js';
 
 const HEIGHT = 16;
-const MAX_WIDTH = 220;
 const START_GROUND = 3;
+
+// Level length is not a single number to turn up: it emerges from how many
+// chunks the plan strings together. LENGTH scales those counts — 1 reproduces
+// the original ~83-tile levels exactly, 2 gives ~165.
+const LENGTH = 2;
+
+// START and STAIRS+GOAL are structural and cost a fixed ~22 tiles that cannot
+// scale, so multiplying only the middle sections undershoots the target. One
+// extra section per group makes up the shortfall; at LENGTH 1 it is zero and
+// the plan is unchanged.
+const EXTRA = LENGTH - 1;
+
+// Buffer the chunks stamp into. Only a cap — the plan decides the real width,
+// and the grid is cropped to it. Worst case at LENGTH=2 is ~256 columns.
+const MAX_WIDTH = 440;
+
+// Pick n hard chunks. There are only three distinct ones, so longer levels
+// walk through reshuffled passes instead of repeating a single chunk.
+function pickHard(rng, hard, n) {
+  const picks = [];
+  while (picks.length < n) picks.push(...rng.shuffle(hard.slice()));
+  return picks.slice(0, n);
+}
 
 export function generateLevel(seed) {
   const rng = makeRng(seed);
@@ -19,14 +41,15 @@ export function generateLevel(seed) {
   const hard = [gap, pipe, enemyCluster];
 
   const plan = [start];
-  // Opening third: easy warm-up.
-  const opening = rng.int(1, 2);
+  // Opening: easy warm-up.
+  const opening = rng.int(1, 2) * LENGTH;
   for (let i = 0; i < opening; i++) plan.push(rng.pick(easy));
-  // Middle third: the hard part, each hard chunk defused by a breather.
-  const hardPicks = rng.shuffle(hard.slice()).slice(0, rng.int(2, 3));
-  for (const chunk of hardPicks) plan.push(chunk, breather);
-  // Final third: ease off, then climb to the goal.
-  plan.push(rng.pick(easy), stairsGoal);
+  // Middle: the hard part, each hard chunk defused by a breather.
+  const hardCount = rng.int(2, 3) * LENGTH + EXTRA;
+  for (const chunk of pickHard(rng, hard, hardCount)) plan.push(chunk, breather);
+  // Final stretch: ease off, then climb to the goal.
+  for (let i = 0; i < LENGTH + EXTRA; i++) plan.push(rng.pick(easy));
+  plan.push(stairsGoal);
 
   const grid = new Grid(MAX_WIDTH, HEIGHT);
   let x = 0;

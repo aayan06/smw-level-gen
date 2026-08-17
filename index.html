@@ -26,21 +26,17 @@
     .ok { color: #2f9e44; font-weight: 600; }
     .bad { color: #d62828; font-weight: 600; }
     #plan { font-size: 0.85rem; color: #6b5540; margin: 6px 0 12px; }
-    #wrap {
-      overflow-x: auto;
+    #game {
+      width: 960px;
+      max-width: 100%;
       border: 1px solid #cbb89f;
       border-radius: 6px;
-      background: #a9d6f5;
+      overflow: hidden;
+      line-height: 0;
     }
+    #game canvas { image-rendering: pixelated; }
     .legend { font-size: 0.8rem; color: #6b5540; margin-top: 10px; }
-    .chip {
-      display: inline-block;
-      width: 11px;
-      height: 11px;
-      border-radius: 2px;
-      margin: 0 4px 0 12px;
-      vertical-align: middle;
-    }
+    .hint { font-size: 0.8rem; color: #8a755c; }
   </style>
 </head>
 <body>
@@ -48,19 +44,24 @@
   <p id="meta">
     <button id="regen">Regenerate</button> &nbsp;
     seed: <span id="seed"></span> &nbsp;
+    <span id="size"></span> &nbsp;
     <span id="solvable"></span> &nbsp;
     <label><input type="checkbox" id="showpath" checked /> show solution path</label>
   </p>
   <p id="plan"></p>
-  <div id="wrap"><div id="game"></div></div>
+  <div id="game" tabindex="0"></div>
+  <p class="hint">
+    <b>←/→</b> move &nbsp; <b>Space</b> or <b>↑</b> jump (tap for a hop, hold for height)
+    &nbsp; <b>R</b> restart this level. Click the level first if the keys do nothing.
+  </p>
   <p class="legend">
-    <span class="chip" style="background:#7a4a21"></span>ground
-    <span class="chip" style="background:#2f9e44"></span>pipe
-    <span class="chip" style="background:#f5a623"></span>? block
-    <span class="chip" style="background:#ffd700;border-radius:50%"></span>coin
-    <span class="chip" style="background:#d62828"></span>enemy
-    <span class="chip" style="background:#3a86ff"></span>start
-    <span class="chip" style="background:#f1f1f1;border:1px solid #999"></span>goal
+    Collect the coins, land on the enemies to squash them, reach the goal.
+    Walking into an enemy or falling in a pit sends you back to the start — coins you
+    already picked up stay picked up.
+    Terrain, pipes, coins, ? blocks, the goal post, the clouds and the bushes are real
+    tiles cropped from <code>assets/ChocolateIsland1.png</code> by
+    <code>npm run tiles</code>; Mario and the marshmallow enemy come from
+    <code>assets/SugarSweetsComplete.png</code>.
   </p>
   <script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script>
   <script type="module" src="src/main.js"></script>
